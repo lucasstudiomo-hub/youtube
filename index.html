@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>RE-YouTube iOS7</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { margin:0; font-family: Arial, sans-serif; background:#000; color:#fff; }
+#searchBar { width:100%; padding:10px; font-size:16px; box-sizing:border-box; border:none; outline:none; }
+#videoFeed { display:flex; flex-wrap:wrap; padding:5px; }
+.videoItem { width:48%; margin:1%; background:#111; padding:5px; box-sizing:border-box; cursor:pointer; }
+.videoItem img { width:100%; }
+.videoItem p { margin:5px 0 0 0; font-size:14px; color:#fff; }
+#playerOverlay { position:fixed; top:0; left:0; width:100%; height:100%; background:#000; display:none; justify-content:center; align-items:center; z-index:100; }
+#playerOverlay iframe { width:100%; height:100%; border:none; }
+#closeBtn { position:absolute; top:10px; right:10px; font-size:28px; color:#fff; cursor:pointer; z-index:101; }
+</style>
+</head>
+<body>
+
+<input type="text" id="searchBar" placeholder="Rechercher une vidéo..." />
+<div id="videoFeed"></div>
+
+<div id="playerOverlay">
+  <div id="closeBtn">&#10006;</div>
+  <iframe id="playerFrame" src="" allowfullscreen></iframe>
+</div>
+
+<script>
+var apiKey = 'AIzaSyDHc_kGnyG0hcDYdu2K7KGpQIN68End7to';
+var maxResults = 10;
+
+// Recherche YouTube
+function searchYouTube(query) {
+    var xhr = new XMLHttpRequest();
+    var url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=' + encodeURIComponent(query) + '&key=' + apiKey + '&maxResults=' + maxResults;
+    xhr.open('GET', url, true);
+    xhr.onreadystatechange = function() {
+        if(xhr.readyState === 4 && xhr.status === 200){
+            var data = JSON.parse(xhr.responseText);
+            displayVideos(data.items);
+        }
+    };
+    xhr.send();
+}
+
+// Affiche le feed
+function displayVideos(videos) {
+    var feed = document.getElementById('videoFeed');
+    feed.innerHTML = '';
+    for(var i=0;i<videos.length;i++){
+        var vid = videos[i];
+        var div = document.createElement('div');
+        div.className = 'videoItem';
+        div.innerHTML = '<img src="' + vid.snippet.thumbnails.medium.url + '"><p>' + vid.snippet.title + '</p>';
+        (function(videoId){
+            div.onclick = function(){ playVideo(videoId); };
+        })(vid.id.videoId);
+        feed.appendChild(div);
+    }
+}
+
+// Lancer la vidéo via iframe YouTube
+function playVideo(videoId){
+    var overlay = document.getElementById('playerOverlay');
+    var iframe = document.getElementById('playerFrame');
+    iframe.src = 'https://www.youtube.com/embed/' + videoId + '?playsinline=1';
+    overlay.style.display = 'flex';
+}
+
+// Fermer le player
+document.getElementById('closeBtn').onclick = function(){
+    var overlay = document.getElementById('playerOverlay');
+    var iframe = document.getElementById('playerFrame');
+    iframe.src = '';
+    overlay.style.display = 'none';
+};
+
+// Recherche au Enter
+document.getElementById('searchBar').addEventListener('keypress', function(e){
+    if(e.key === 'Enter'){
+        searchYouTube(this.value);
+    }
+});
+
+// Recherche initiale
+searchYouTube('Super Mario');
+</script>
+
+</body>
+</html>
